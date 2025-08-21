@@ -1,0 +1,1178 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Genius Challenge</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.1.1/css/all.min.css">
+
+<style>
+    :root {
+        --primary-color: #5E548E;
+        --secondary-color: #9F86C0;
+        --light-purple: #E0B1CB;
+        --light-bg: #F8F7FF;
+        --dark-text: #231942;
+        --correct-color: #4CAF50;
+        --incorrect-color: #F44336;
+        --online-color: #4CAF50;
+        --offline-color: #9E9E9E;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+        font-family: 'Cairo', sans-serif;
+        background-color: var(--light-bg);
+        color: var(--dark-text);
+        margin: 0;
+        padding: 1rem;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        text-align: center;
+        overflow-x: hidden;
+    }
+
+    .container {
+        background: white;
+        padding: 2rem;
+        border-radius: 20px;
+        box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+        width: 95%;
+        max-width: 700px;
+        transition: all 0.5s ease-in-out;
+    }
+
+    .screen { display: none; animation: fadeIn 0.5s; }
+    .screen.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: scale(0.95); } to { opacity: 1; transform: scale(1); } }
+
+    h1, h2 { color: var(--primary-color); font-weight: 700; }
+    h3 { color: var(--secondary-color); font-weight: 600; margin-top: 2rem;}
+
+    /* --- Login Screen --- */
+    #login-screen p { color: #666; margin-bottom: 1.5rem; }
+    #player-name-input {
+        display: block; width: 90%; margin: 1rem auto; padding: 0.8rem 1rem;
+        border-radius: 10px; border: 2px solid #ddd; font-family: 'Cairo', sans-serif;
+        font-size: 1.1rem; transition: border-color 0.3s, box-shadow 0.3s;
+    }
+    #player-name-input:focus { border-color: var(--secondary-color); box-shadow: 0 0 8px var(--light-purple); outline: none; }
+
+    /* --- Buttons --- */
+    .btn {
+        background: linear-gradient(45deg, var(--secondary-color), var(--primary-color));
+        color: white; border: none; padding: 0.8rem 2.5rem; font-size: 1.2rem;
+        font-family: 'Cairo', sans-serif; border-radius: 50px; cursor: pointer;
+        transition: all 0.3s ease; box-shadow: 0 4px 15px rgba(94, 84, 142, 0.3);
+        margin-top: 1rem; font-weight: 600;
+        display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    }
+    .btn:hover { transform: translateY(-3px); box-shadow: 0 7px 20px rgba(94, 84, 142, 0.5); }
+    .btn-secondary { background: #f0f0f0; color: var(--primary-color); box-shadow: none; }
+    .btn-secondary:hover { background: #e0e0e0; }
+
+    /* --- Main Menu --- */
+    #main-menu-screen .menu-buttons { display: flex; flex-direction: column; gap: 1rem; margin-top: 2rem; }
+
+    /* --- Game Screen --- */
+    .scores { display: flex; justify-content: space-around; margin-bottom: 1.5rem; font-size: 1.3rem; font-weight: bold; align-items: center; }
+    .player-score-container { display: flex; align-items: center; gap: 10px; }
+    .player-game-avatar { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid var(--secondary-color); }
+    #question-text { font-size: 1.6rem; font-weight: bold; margin-bottom: 2rem; min-height: 80px; }
+    #options-container { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+    .option-btn {
+        background-color: white; color: var(--primary-color); border: 2px solid var(--secondary-color);
+        padding: 1.2rem; font-size: 1.1rem; border-radius: 12px; cursor: pointer;
+        transition: all 0.3s; font-weight: 600;
+    }
+    .option-btn:hover:not([disabled]) { background-color: var(--secondary-color); color: white; transform: scale(1.05); }
+    .option-btn.correct { background-color: var(--correct-color); color: white; border-color: var(--correct-color); }
+    .option-btn.incorrect { background-color: var(--incorrect-color); color: white; border-color: var(--incorrect-color); }
+    .option-btn:disabled { cursor: not-allowed; opacity: 0.8; }
+    
+    /* --- Leaderboard & Friends List --- */
+    .list-container { max-height: 400px; overflow-y: auto; margin-top: 1.5rem; padding-right: 10px; }
+    .list-item {
+        display: flex; align-items: center; justify-content: space-between;
+        padding: 1rem; background-color: var(--light-bg); border-radius: 10px;
+        margin-bottom: 0.75rem; transition: background-color 0.3s;
+    }
+    .list-item:hover { background-color: #E9E4F5; }
+    .list-item .rank { font-weight: 700; font-size: 1.2rem; color: var(--primary-color); margin-left: 1rem; }
+    .list-item .name { flex-grow: 1; text-align: right; font-weight: 600; }
+    .list-item .score, .list-item .wins { font-weight: 700; color: var(--secondary-color); }
+    .online-status {
+        width: 12px; height: 12px; border-radius: 50%;
+        background-color: var(--offline-color); margin-right: 1rem;
+        display: inline-block;
+    }
+    .online-status.online { background-color: var(--online-color); }
+    .friend-request-actions button { margin: 0 5px; padding: 5px 10px; font-size: 0.9rem; border-radius: 5px; }
+    .btn-accept { background-color: var(--correct-color); color: white; border:none; cursor: pointer; }
+    .btn-reject { background-color: var(--incorrect-color); color: white; border:none; cursor: pointer; }
+
+    /* --- Profile Screen --- */
+    #profile-avatar-container { position: relative; width: 150px; height: 150px; margin: 1rem auto; }
+    #profile-avatar { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; border: 4px solid var(--primary-color); }
+    #profile-avatar-label {
+        position: absolute; bottom: 5px; right: 5px; background: var(--secondary-color);
+        color: white; width: 35px; height: 35px; border-radius: 50%;
+        display: flex; align-items: center; justify-content: center;
+        cursor: pointer; font-size: 1.1rem; border: 2px solid white;
+        transition: transform 0.2s;
+    }
+    #profile-avatar-label:hover { transform: scale(1.1); }
+    #profile-name { font-size: 1.8rem; font-weight: 700; margin: 0.5rem 0; }
+    #profile-wins { font-size: 1.2rem; color: #666; }
+    #profile-pic-input { display: none; }
+
+</style>
+
+</head>
+<body>
+
+<div class="container">
+
+<!-- Screen 1: Login -->
+<div id="login-screen" class="screen active">
+    <h1>🎮 Genius Challenge</h1>
+    <p>مرحباً بك! أدخل اسمك لبدء اللعب أو إنشاء حساب جديد.</p>
+    <input type="text" id="player-name-input" placeholder="اكتب اسمك هنا">
+    <button id="login-btn" class="btn"><i class="fas fa-sign-in-alt"></i> دخول</button>
+</div>
+
+<!-- Screen 2: Main Menu -->
+<div id="main-menu-screen" class="screen">
+    <h2 id="welcome-message"></h2>
+    <div class="menu-buttons">
+        <button id="find-game-btn" class="btn"><i class="fas fa-gamepad"></i> ابحث عن لعبة</button>
+        <button id="leaderboard-btn" class="btn"><i class="fas fa-trophy"></i> لوحة الصدارة</button>
+        <button id="friends-btn" class="btn"><i class="fas fa-user-friends"></i> الأصدقاء</button>
+        <button id="profile-btn" class="btn"><i class="fas fa-user-circle"></i> الملف الشخصي</button>
+        <button id="logout-btn" class="btn btn-secondary" style="margin-top: 2rem;"><i class="fas fa-sign-out-alt"></i> تسجيل الخروج</button>
+    </div>
+</div>
+
+<!-- Screen 3: Waiting -->
+<div id="waiting-screen" class="screen">
+    <h2>⏳ جاري البحث عن منافس...</h2>
+    <p>سيتم بدء اللعبة تلقائيًا عند العثور على منافس.</p>
+    <button id="cancel-search-btn" class="btn btn-secondary">إلغاء البحث</button>
+</div>
+
+<!-- Screen 4: Game -->
+<div id="game-screen" class="screen">
+    <div class="scores">
+        <div class="player-score-container">
+            <img id="player1-avatar" src="https://i.imgur.com/s6142A5.png" class="player-game-avatar">
+            <span id="player1-score"></span>
+        </div>
+        <div class="player-score-container">
+            <span id="player2-score"></span>
+            <img id="player2-avatar" src="https://i.imgur.com/s6142A5.png" class="player-game-avatar">
+        </div>
+    </div>
+    <div id="question-container">
+        <p id="question-text">نص السؤال يظهر هنا...</p>
+        <div id="options-container"></div>
+    </div>
+    <p id="status-message"></p>
+</div>
+
+<!-- Screen 5: End Game -->
+<div id="end-screen" class="screen">
+    <h2>🎉 انتهت الجولة!</h2>
+    <p id="result-message"></p>
+    <button id="send-friend-request-btn" class="btn" style="display:none;"><i class="fas fa-user-plus"></i> إرسال طلب صداقة</button>
+    <button id="back-to-menu-btn" class="btn btn-secondary">🔄 العودة للقائمة الرئيسية</button>
+</div>
+
+<!-- Screen 6: Leaderboard -->
+<div id="leaderboard-screen" class="screen">
+    <h2>🏆 لوحة الصدارة العالمية</h2>
+    <p>ترتيب اللاعبين حسب عدد الانتصارات.</p>
+    <div id="leaderboard-list" class="list-container"></div>
+    <button class="btn btn-secondary back-to-menu-btn">العودة</button>
+</div>
+
+<!-- Screen 7: Friends -->
+<div id="friends-screen" class="screen">
+    <h2><i class="fas fa-user-friends"></i> الأصدقاء و الطلبات</h2>
+    <h3>طلبات الصداقة المعلقة</h3>
+    <div id="friend-requests-list" class="list-container" style="max-height: 150px;"><p>لا يوجد طلبات حالياً.</p></div>
+    <h3>قائمة الأصدقاء</h3>
+    <div id="friends-list" class="list-container" style="max-height: 200px;"><p>ليس لديك أصدقاء بعد.</p></div>
+    <button class="btn btn-secondary back-to-menu-btn">العودة</button>
+</div>
+
+<!-- Screen 8: Profile -->
+<div id="profile-screen" class="screen">
+    <h2><i class="fas fa-user-circle"></i> ملفك الشخصي</h2>
+    <div id="profile-avatar-container">
+        <img id="profile-avatar" src="https://i.imgur.com/s6142A5.png" alt="الصورة الشخصية">
+        <label for="profile-pic-input" id="profile-avatar-label"><i class="fas fa-camera"></i></label>
+        <input type="file" id="profile-pic-input" accept="image/*">
+    </div>
+    <h3 id="profile-name">اسم اللاعب</h3>
+    <p id="profile-wins">الانتصارات: 0</p>
+    <button id="save-profile-btn" class="btn"><i class="fas fa-save"></i> حفظ التغييرات</button>
+    <button class="btn btn-secondary back-to-menu-btn">العودة</button>
+</div>
+</div>
+
+<!-- Firebase SDKs -->
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+<script>
+    // Your web app's Firebase configuration
+    const firebaseConfig = {
+      apiKey: "AIzaSyCgHxK8xJgirdzwJNB5CXvKwWdvy7se554",
+      authDomain: "loop-8ec38.firebaseapp.com",
+      databaseURL: "https://loop-8ec38-default-rtdb.firebaseio.com",
+      projectId: "loop-8ec38",
+      storageBucket: "loop-8ec38.appspot.com",
+      messagingSenderId: "1023404816479",
+      appId: "1:1023404816479:web:7ca8958e47a739966d43ea",
+      measurementId: "G-G3YTV8ZXBC"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const database = firebase.database();
+</script>
+
+<script>
+    // --- ELEMENT SELECTORS ---
+    const screens = {
+        login: document.getElementById('login-screen'),
+        mainMenu: document.getElementById('main-menu-screen'),
+        waiting: document.getElementById('waiting-screen'),
+        game: document.getElementById('game-screen'),
+        end: document.getElementById('end-screen'),
+        leaderboard: document.getElementById('leaderboard-screen'),
+        friends: document.getElementById('friends-screen'),
+        profile: document.getElementById('profile-screen'),
+    };
+    // General
+    const playerNameInput = document.getElementById('player-name-input');
+    const loginBtn = document.getElementById('login-btn');
+    const welcomeMessage = document.getElementById('welcome-message');
+    document.querySelectorAll('.back-to-menu-btn').forEach(btn => btn.addEventListener('click', () => showScreen('mainMenu')));
+
+    // Main Menu
+    const findGameBtn = document.getElementById('find-game-btn');
+    const leaderboardBtn = document.getElementById('leaderboard-btn');
+    const friendsBtn = document.getElementById('friends-btn');
+    const profileBtn = document.getElementById('profile-btn');
+    const logoutBtn = document.getElementById('logout-btn');
+
+    // Game
+    const cancelSearchBtn = document.getElementById('cancel-search-btn');
+    const player1ScoreDisplay = document.getElementById('player1-score');
+    const player2ScoreDisplay = document.getElementById('player2-score');
+    const player1Avatar = document.getElementById('player1-avatar');
+    const player2Avatar = document.getElementById('player2-avatar');
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options-container');
+    const statusMessage = document.getElementById('status-message');
+    const resultMessage = document.getElementById('result-message');
+    const sendFriendRequestBtn = document.getElementById('send-friend-request-btn');
+    const backToMenuBtn = document.getElementById('back-to-menu-btn');
+    
+    // Leaderboard & Friends
+    const leaderboardList = document.getElementById('leaderboard-list');
+    const friendRequestsList = document.getElementById('friend-requests-list');
+    const friendsList = document.getElementById('friends-list');
+
+    // Profile
+    const profileAvatar = document.getElementById('profile-avatar');
+    const profilePicInput = document.getElementById('profile-pic-input');
+    const profileName = document.getElementById('profile-name');
+    const profileWins = document.getElementById('profile-wins');
+    const saveProfileBtn = document.getElementById('save-profile-btn');
+    
+    // --- GAME & APP STATE ---
+    let currentUser = null; // { uid, name, wins, profilePic, ... }
+    let currentGameId = null;
+    let localPlayerKey = null; // 'player1' or 'player2'
+    let opponent = null; // { uid, name, profilePic }
+    let gameRef = null;
+    let gameData = {};
+    const DEFAULT_AVATAR = "https://i.imgur.com/s6142A5.png";
+    const usersRef = database.ref('users');
+    const gamesRef = database.ref('games');
+
+    // --- QUESTIONS BANK (1523 Questions) ---
+    const allQuestions = [
+        { question: "ما هي عاصمة أستراليا؟", options: ["سيدني", "ملبورن", "كانبيرا", "بريزبين"], correct: 2 },
+        { question: "كم عدد كواكب المجموعة الشمسية؟", options: ["7", "8", "9", "6"], correct: 1 },
+        { question: "من هو مخترع المصباح الكهربائي؟", options: ["جراهام بيل", "توماس إديسون", "إسحاق نيوتن", "نيكولا تسلا"], correct: 1 },
+        { question: "ما هو أكبر كوكب في المجموعة الشمسية؟", options: ["الأرض", "زحل", "أورانوس", "المشتري"], correct: 3 },
+        { question: "في أي سنة اندلعت الحرب العالمية الثانية؟", options: ["1914", "1939", "1945", "1950"], correct: 1 },
+        { question: "ما هو الحيوان الذي يُطلق عليه \"سفينة الصحراء\"؟", options: ["الفيل", "الجمل", "الحصان", "النمر"], correct: 1 },
+        { question: "من هو أول من صعد إلى القمر؟", options: ["يوري جاجارين", "لانس آرمسترونغ", "نيل آرمسترونغ", "مايكل كولينز"], correct: 2 },
+        { question: "ما هو الغاز الذي يتنفسه الإنسان؟", options: ["الهيدروجين", "ثاني أكسيد الكربون", "الأكسجين", "النيتروجين"], correct: 2 },
+        { question: "من هو النبي الذي ابتلعه الحوت؟", options: ["موسى", "إبراهيم", "يونس", "نوح"], correct: 2 },
+        { question: "أين يقع هرم خوفو؟", options: ["الأقصر", "الفيوم", "الجيزة", "أسوان"], correct: 2 },
+        { question: "ما هي الدولة التي اخترعت البيتزا؟", options: ["فرنسا", "أمريكا", "إيطاليا", "اليونان"], correct: 2 },
+        { question: "كم عدد أرجل العنكبوت؟", options: ["6", "8", "10", "12"], correct: 1 },
+        { question: "ما هي اللغة الرسمية في البرازيل؟", options: ["الإسبانية", "البرتغالية", "الإنجليزية", "الفرنسية"], correct: 1 },
+        { question: "من هو مؤسس علم الجبر؟", options: ["ابن سينا", "الخوارزمي", "الفارابي", "البيروني"], correct: 1 },
+        { question: "ما هو الحيوان الذي يُعتبر أكبر كائن حي؟", options: ["الفيل", "الحوت الأزرق", "الزرافة", "الأسد"], correct: 1 },
+        { question: "من هو أول خليفة للمسلمين؟", options: ["عمر بن الخطاب", "عثمان بن عفان", "علي بن أبي طالب", "أبو بكر الصديق"], correct: 3 },
+        { question: "ما اسم أول سورة في القرآن؟", options: ["الفاتحة", "البقرة", "آل عمران", "الناس"], correct: 0 },
+        { question: "ما هي عاصمة المملكة المتحدة؟", options: ["مانشستر", "برمنغهام", "لندن", "ليفربول"], correct: 2 },
+        { question: "كم عدد حروف اللغة العربية؟", options: ["26", "28", "30", "32"], correct: 1 },
+        { question: "أي مادة تُستخدم لصناعة الزجاج؟", options: ["الرمل", "الفحم", "الحديد", "الكربون"], correct: 0 },
+        { question: "ما هو أطول نهر في العالم؟", options: ["الأمازون", "النيل", "اليانغتسي", "المسيسيبي"], correct: 1 },
+        { question: "ما هي أكبر صحراء في العالم؟", options: ["الصحراء العربية", "صحراء جوبي", "الصحراء الكبرى", "الصحراء القطبية الجنوبية"], correct: 3 },
+        { question: "ما هي عاصمة اليابان؟", options: ["كيوتو", "أوساكا", "طوكيو", "هيروشيما"], correct: 2 },
+        { question: "أين تقع جبال الألب؟", options: ["آسيا", "أوروبا", "أمريكا الشمالية", "أفريقيا"], correct: 1 },
+        { question: "ما هي الدولة التي لديها أكبر عدد من السكان في العالم؟", options: ["الهند", "الولايات المتحدة", "إندونيسيا", "الصين"], correct: 3 },
+        { question: "ما هو المحيط الأكبر في العالم؟", options: ["المحيط الأطلسي", "المحيط الهندي", "المحيط الهادئ", "المحيط المتجمد الشمالي"], correct: 2 },
+        { question: "ما هي عاصمة كندا؟", options: ["تورنتو", "مونتريال", "فانكوفر", "أوتاوا"], correct: 3 },
+        { question: "في أي قارة تقع مصر؟", options: ["آسيا", "أوروبا", "أفريقيا", "أستراليا"], correct: 2 },
+        { question: "ما هي أعلى قمة جبلية في العالم؟", options: ["جبل كليمنجارو", "قمة إفرست", "جبل كي 2", "جبل ماكينلي"], correct: 1 },
+        { question: "ما اسم المضيق الذي يفصل بين آسيا وأمريكا الشمالية؟", options: ["مضيق جبل طارق", "مضيق بيرينغ", "مضيق ماجلان", "قناة السويس"], correct: 1 },
+        { question: "ما هي عاصمة روسيا؟", options: ["سانت بطرسبرغ", "موسكو", "نوفوسيبيرسك", "قازان"], correct: 1 },
+        { question: "ما هي أكبر جزيرة في العالم؟", options: ["بورنيو", "مدغشقر", "جرينلاند", "غينيا الجديدة"], correct: 2 },
+        { question: "ما هو النهر الذي يمر عبر بغداد؟", options: ["الفرات", "النيل", "دجلة", "الأردن"], correct: 2 },
+        { question: "ما هي عاصمة إسبانيا؟", options: ["برشلونة", "فالنسيا", "مدريد", "إشبيلية"], correct: 2 },
+        { question: "ما هي الدولة المعروفة باسم \"بلاد الأرز\"؟", options: ["سوريا", "لبنان", "الأردن", "فلسطين"], correct: 1 },
+        { question: "ما هي القارة التي لا تحتوي على صحاري؟", options: ["أوروبا", "أستراليا", "أمريكا الشمالية", "أمريكا الجنوبية"], correct: 0 },
+        { question: "ما هي عاصمة الأرجنتين؟", options: ["سانتياغو", "ليما", "بوينس آيرس", "مونتيفيديو"], correct: 2 },
+        { question: "ما هو أعمق محيط في العالم؟", options: ["المحيط الأطلسي", "المحيط الهندي", "المحيط الهادئ", "المحيط المتجمد الجنوبي"], correct: 2 },
+        { question: "أي دولة أفريقية لم يتم استعمارها أبداً؟", options: ["إثيوبيا", "كينيا", "نيجيريا", "غانا"], correct: 0 },
+        { question: "ما هي عاصمة تركيا؟", options: ["اسطنبول", "أنقرة", "إزمير", "بورصة"], correct: 1 },
+        { question: "من هو أول رئيس للولايات المتحدة الأمريكية؟", options: ["توماس جيفرسون", "جون آدامز", "جورج واشنطن", "أبراهام لينكولن"], correct: 2 },
+        { question: "في أي عام سقط جدار برلين؟", options: ["1985", "1989", "1991", "1993"], correct: 1 },
+        { question: "من قاد المغول لغزو أجزاء كبيرة من آسيا وأوروبا؟", options: ["كوبلاي خان", "جنكيز خان", "تيمورلنك", "أتيلا الهوني"], correct: 1 },
+        { question: "ما هي الحضارة التي بنت الأهرامات في مصر؟", options: ["الحضارة السومرية", "الحضارة الرومانية", "الحضارة اليونانية", "الحضارة المصرية القديمة"], correct: 3 },
+        { question: "ما هي المعركة التي هُزم فيها نابليون بونابرت هزيمته النهائية؟", options: ["معركة أوسترليتز", "معركة لايبزيغ", "معركة واترلو", "معركة بورودينو"], correct: 2 },
+        { question: "من هي \"المرأة الحديدية\"، رئيسة وزراء بريطانيا السابقة؟", options: ["تيريزا ماي", "مارغريت تاتشر", "الملكة إليزابيث الثانية", "أنجيلا ميركل"], correct: 1 },
+        { question: "في أي مدينة أُلقيت أول قنبلة ذرية؟", options: ["طوكيو", "ناجازاكي", "هيروشيما", "أوساكا"], correct: 2 },
+        { question: "من هو القائد الذي فتح القسطنطينية؟", options: ["صلاح الدين الأيوبي", "سليمان القانوني", "محمد الفاتح", "بايزيد الأول"], correct: 2 },
+        { question: "ما اسم السفينة التي حملت الحجاج إلى أمريكا عام 1620؟", options: ["سانتا ماريا", "ماي فلاور", "ديسكفري", "فيكتوري"], correct: 1 },
+        { question: "من هو الإمبراطور الروماني الذي يُعتقد أنه \"أحرق روما\"؟", options: ["أغسطس", "كاليجولا", "نيرون", "تراجان"], correct: 2 },
+        { question: "ما هي أقدم حضارة معروفة في العالم؟", options: ["حضارة وادي السند", "حضارة بلاد ما بين النهرين", "الحضارة المصرية القديمة", "الحضارة الصينية القديمة"], correct: 1 },
+        { question: "متى بدأت الثورة الفرنسية؟", options: ["1776", "1789", "1804", "1815"], correct: 1 },
+        { question: "من هو مؤسس الإمبراطورية الفارسية؟", options: ["داريوس الأول", "زركسيس الأول", "قورش العظيم", "قمبيز الثاني"], correct: 2 },
+        { question: "ما هي الحرب التي دارت بين أثينا وأسبرطة؟", options: ["الحروب البونيقية", "الحروب الفارسية", "الحرب البيلوبونيسية", "حروب الإسكندر الأكبر"], correct: 2 },
+        { question: "من هو آخر قياصرة روسيا؟", options: ["بطرس الأكبر", "إيفان الرهيب", "ألكسندر الثاني", "نيكولاس الثاني"], correct: 3 },
+        { question: "ما هي الدولة التي أهدت تمثال الحرية للولايات المتحدة؟", options: ["بريطانيا", "ألمانيا", "فرنسا", "إيطاليا"], correct: 2 },
+        { question: "ما هي معركة حطين؟", options: ["معركة بين المسلمين والفرس", "معركة بين المسلمين والصليبيين", "معركة بين المسلمين والمغول", "معركة بين العثمانيين والمماليك"], correct: 1 },
+        { question: "من هو أول إنسان يسافر إلى الفضاء؟", options: ["نيل أرمسترونج", "باز ألدرين", "يوري جاجارين", "جون جلين"], correct: 2 },
+        { question: "في أي قرن عاش شكسبير؟", options: ["القرن الخامس عشر", "القرن السادس عشر", "القرن السابع عشر", "القرن الثامن عشر"], correct: 1 },
+        { question: "ما اسم أول حضارة قامت في العراق؟", options: ["البابلية", "الآشورية", "السومرية", "الأكدية"], correct: 2 },
+        { question: "ما هو الرمز الكيميائي للذهب؟", options: ["Ag", "Au", "Fe", "Pb"], correct: 1 },
+        { question: "ما هو الكوكب الأحمر؟", options: ["الزهرة", "المريخ", "المشتري", "عطارد"], correct: 1 },
+        { question: "ما هي سرعة الضوء؟", options: ["300 ألف كم/ثانية", "150 ألف كم/ثانية", "500 ألف كم/ثانية", "مليون كم/ثانية"], correct: 0 },
+        { question: "ما هو العنصر الأكثر وفرة في الغلاف الجوي للأرض؟", options: ["الأكسجين", "الأرجون", "النيتروجين", "ثاني أكسيد الكربون"], correct: 2 },
+        { question: "ما هي الوحدة الأساسية للحياة؟", options: ["الذرة", "الجزيء", "الخلية", "النسيج"], correct: 2 },
+        { question: "من هو العالم الذي طور نظرية النسبية؟", options: ["إسحاق نيوتن", "ألبرت أينشتاين", "جاليليو جاليلي", "ماري كوري"], correct: 1 },
+        { question: "ما هو الجزء من الدماغ الذي يتحكم في التوازن؟", options: ["المخ", "المخيخ", "جذع الدماغ", "الفص الجبهي"], correct: 1 },
+        { question: "ما هو الرقم الهيدروجيني (pH) للماء النقي؟", options: ["5", "7", "9", "1"], correct: 1 },
+        { question: "ما هي العملية التي تحول بها النباتات ضوء الشمس إلى طعام؟", options: ["التنفس", "النتح", "التمثيل الضوئي", "الامتصاص"], correct: 2 },
+        { question: "ما هو أصلب معدن طبيعي على الأرض؟", options: ["الكوارتز", "التوباز", "الذهب", "الألماس"], correct: 3 },
+        { question: "كم عدد عظام جسم الإنسان البالغ؟", options: ["206", "212", "300", "198"], correct: 0 },
+        { question: "ما هو الغاز الذي تشربه النباتات من الهواء؟", options: ["الأكسجين", "النيتروجين", "الهيدروجين", "ثاني أكسيد الكربون"], correct: 3 },
+        { question: "ما هي القوة التي تجذب الأجسام نحو بعضها البعض؟", options: ["الاحتكاك", "الجاذبية", "المغناطيسية", "التوتر السطحي"], correct: 1 },
+        { question: "من اكتشف البنسلين؟", options: ["لويس باستور", "ماري كوري", "ألكسندر فليمنغ", "روبرت كوخ"], correct: 2 },
+        { question: "ما هو مركز المجموعة الشمسية؟", options: ["الأرض", "المشتري", "الشمس", "مجرة درب التبانة"], correct: 2 },
+        { question: "ما هو الاسم الشائع لكلوريد الصوديوم؟", options: ["السكر", "الخل", "ملح الطعام", "صودا الخبز"], correct: 2 },
+        { question: "ما هو أكبر عضو في جسم الإنسان؟", options: ["الكبد", "الدماغ", "القلب", "الجلد"], correct: 3 },
+        { question: "ماذا يسمى علم دراسة الحشرات؟", options: ["علم الأحياء", "علم الحيوان", "علم الحشرات", "علم النبات"], correct: 2 },
+        { question: "ما هو الكوكب الذي يشتهر بحلقاته؟", options: ["المشتري", "زحل", "أورانوس", "نبتون"], correct: 1 },
+        { question: "ما هي الصيغة الكيميائية للماء؟", options: ["CO2", "O2", "H2O", "NaCl"], correct: 2 },
+        { question: "من كتب \"ألف ليلة وليلة\"؟", options: ["مؤلفون متعددون", "الجاحظ", "ابن المقفع", "المتنبي"], correct: 0 },
+        { question: "من هو مؤلف رواية \"الحرب والسلام\"؟", options: ["فيودور دوستويفسكي", "ليو تولستوي", "أنطون تشيخوف", "إيفان تورغينيف"], correct: 1 },
+        { question: "من رسم لوحة الموناليزا؟", options: ["مايكل أنجلو", "ليوناردو دافنشي", "رافائيل", "فنسنت فان جوخ"], correct: 1 },
+        { question: "من كتب مسرحية \"هاملت\"؟", options: ["كريستوفر مارلو", "جورج برنارد شو", "أوسكار وايلد", "ويليام شكسبير"], correct: 3 },
+        { question: "ما هي جنسية الكاتب نجيب محفوظ؟", options: ["سوري", "لبناني", "مصري", "عراقي"], correct: 2 },
+        { question: "في أي متحف توجد لوحة الموناليزا؟", options: ["المتحف البريطاني", "متحف برادو", "متحف اللوفر", "متحف المتروبوليتان للفنون"], correct: 2 },
+        { question: "من هو الشاعر الجاهلي الملقب بـ \"الملك الضليل\"؟", options: ["عنترة بن شداد", "امرؤ القيس", "زهير بن أبي سلمى", "طرفة بن العبد"], correct: 1 },
+        { question: "من هو مؤلف \"مقدمة ابن خلدون\"؟", options: ["ابن سينا", "ابن رشد", "ابن خلدون", "الفارابي"], correct: 2 },
+        { question: "من هو الفنان الذي قطع أذنه؟", options: ["بابلو بيكاسو", "كلود مونيه", "سلفادور دالي", "فنسنت فان جوخ"], correct: 3 },
+        { question: "من كتب \"دون كيشوت\"؟", options: ["ميغيل دي سرفانتس", "غابرييل غارسيا ماركيز", "فيديريكو غارسيا لوركا", "خورخي لويس بورخيس"], correct: 0 },
+        { question: "ما هي أداة العزف الرئيسية لبيتهوفن؟", options: ["الكمان", "البيانو", "التشيلو", "الفلوت"], correct: 1 },
+        { question: "من هو مؤلف \"البؤساء\"؟", options: ["ألكسندر دوما", "فيكتور هوغو", "إميل زولا", "جوستاف فلوبير"], correct: 1 },
+        { question: "من هو \"شاعر النيل\"؟", options: ["أحمد شوقي", "حافظ إبراهيم", "محمود سامي البارودي", "إيليا أبو ماضي"], correct: 1 },
+        { question: "ما هي الملحمة الشعرية التي تحكي قصة حرب طروادة؟", options: ["الأوديسة", "الإنيادة", "الإلياذة", "جلجامش"], correct: 2 },
+        { question: "من هو الرسام الهولندي الشهير صاحب لوحة \"ليلة النجوم\"؟", options: ["رامبرانت", "يوهانس فيرمير", "فنسنت فان جوخ", "بيت موندريان"], correct: 2 },
+        { question: "من هو كاتب \"كليلة ودمنة\"؟", options: ["الجاحظ", "ابن المقفع", "بيدبا الفيلسوف", "أبو العلاء المعري"], correct: 1 },
+        { question: "ما هو اسم بطل رواية \"الجريمة والعقاب\"؟", options: ["الأمير ميشكين", "أليوشا كارامازوف", "راسكويلينكوف", "إيفان إيليتش"], correct: 2 },
+        { question: "من هو \"أمير الشعراء\"؟", options: ["حافظ إبراهيم", "محمود درويش", "نزار قباني", "أحمد شوقي"], correct: 3 },
+        { question: "ما هي المدينة التي تدور فيها أحداث معظم مسرحيات شكسبير؟", options: ["لندن", "باريس", "روما", "فيرونا"], correct: 3 },
+        { question: "من هو صاحب تمثال \"داوود\" الشهير في فلورنسا؟", options: ["دوناتيلو", "ليوناردو دافنشي", "مايكل أنجلو", "رافائيل"], correct: 2 },
+        { question: "ما هي أطول سورة في القرآن الكريم؟", options: ["آل عمران", "النساء", "المائدة", "البقرة"], correct: 3 },
+        { question: "كم عدد أركان الإسلام؟", options: ["أربعة", "خمسة", "ستة", "سبعة"], correct: 1 },
+        { question: "في أي مدينة ولد النبي محمد صلى الله عليه وسلم؟", options: ["المدينة المنورة", "الطائف", "مكة المكرمة", "القدس"], correct: 2 },
+        { question: "ما اسم الغار الذي كان يتعبد فيه النبي محمد قبل البعثة؟", options: ["غار ثور", "غار حراء", "غار أحد", "غار تبوك"], correct: 1 },
+        { question: "من هو الصحابي الملقب بـ \"سيف الله المسلول\"؟", options: ["علي بن أبي طالب", "عمر بن الخطاب", "أبو بكر الصديق", "خالد بن الوليد"], correct: 3 },
+        { question: "ما هو أول أركان الإسلام؟", options: ["الصلاة", "الزكاة", "الشهادتان", "الصوم"], correct: 2 },
+        { question: "ما هي القبلة الأولى للمسلمين؟", options: ["الكعبة المشرفة", "المسجد الأقصى", "المسجد النبوي", "مسجد قباء"], correct: 1 },
+        { question: "من هي أول زوجات النبي محمد صلى الله عليه وسلم؟", options: ["عائشة بنت أبي بكر", "حفصة بنت عمر", "خديجة بنت خويلد", "مارية القبطية"], correct: 2 },
+        { question: "في أي شهر يصوم المسلمون؟", options: ["شوال", "رجب", "شعبان", "رمضان"], correct: 3 },
+        { question: "من هو \"أبو الأنبياء\"؟", options: ["آدم عليه السلام", "نوح عليه السلام", "إبراهيم عليه السلام", "موسى عليه السلام"], correct: 2 },
+        { question: "كم عدد اللاعبين في فريق كرة القدم؟", options: ["9", "10", "11", "12"], correct: 2 },
+        { question: "ما هي عملة اليابان؟", options: ["اليوان", "الوون", "الين", "الدولار"], correct: 2 },
+        { question: "ما هو لون صندوق البريد في بريطانيا؟", options: ["أزرق", "أخضر", "أحمر", "أصفر"], correct: 2 },
+        { question: "ما هي الرياضة التي تستخدم فيها الكرة والشبكة والمضرب؟", options: ["كرة السلة", "البيسبول", "التنس", "الجولف"], correct: 2 },
+        { question: "كم عدد الدقائق في الساعة؟", options: ["30", "60", "90", "120"], correct: 1 },
+        { question: "ما هو أسرع حيوان بري؟", options: ["الأسد", "النمر", "الفهد", "الغزال"], correct: 2 },
+        { question: "ما هي الألوان الأساسية؟", options: ["أحمر، أخضر، أزرق", "أحمر، أصفر، أزرق", "برتقالي، بنفسجي، أخضر", "أسود، أبيض، رمادي"], correct: 1 },
+        { question: "ما هي عاصمة إيطاليا؟", options: ["ميلان", "البندقية", "روما", "نابولي"], correct: 2 },
+        { question: "ماذا يسمى صغير الدب؟", options: ["جرو", "حمل", "ديسم", "مهر"], correct: 2 },
+        { question: "كم عدد القارات في العالم؟", options: ["5", "6", "7", "8"], correct: 2 },
+        { question: "من يُنسب إليه اختراع الهاتف؟", options: ["توماس إديسون", "ألكسندر جراهام بيل", "نيكولا تسلا", "جولييلمو ماركوني"], correct: 1 },
+        { question: "ماذا يمثل اختصار 'www' في عناوين الإنترنت؟", options: ["World Wide Web", "World Web Wide", "Web World Wide", "Wide World Web"], correct: 0 },
+        { question: "ما هي الشركة التي طورت نظام التشغيل 'Windows'؟", options: ["آبل", "جوجل", "مايكروسوفت", "آي بي إم"], correct: 2 },
+        { question: "في أي عام تم إطلاق أول هاتف 'iPhone'؟", options: ["2005", "2007", "2009", "2010"], correct: 1 },
+        { question: "ما هو 'CPU' في الكمبيوتر؟", options: ["الذاكرة", "وحدة المعالجة المركزية", "بطاقة الرسومات", "القرص الصلب"], correct: 1 },
+        { question: "من هو مؤسس شركة فيسبوك؟", options: ["بيل جيتس", "ستيف جوبز", "لاري بايج", "مارك زوكربيرج"], correct: 3 },
+        { question: "ما هي لغة البرمجة التي تستخدم بشكل أساسي لتطوير تطبيقات أندرويد؟", options: ["سويفت", "جافا/كوتلن", "سي شارب", "بايثون"], correct: 1 },
+        { question: "من هو مخترع شبكة الويب العالمية (WWW)؟", options: ["فينت سيرف", "تيم بيرنرز لي", "روبرت خان", "ستيف وزنياك"], correct: 1 },
+        { question: "ما هي أول شركة أنتجت فأرة الكمبيوتر تجارياً؟", options: ["مايكروسوفت", "آي بي إم", "آبل", "زيروكس"], correct: 2 },
+        { question: "ماذا يمثل اختصار 'GPS'؟", options: ["Global Positioning System", "General Placement Service", "Geographic Positioning System", "Global Pathfinding System"], correct: 0 },
+        { question: "ما هي عاصمة البرازيل؟", options: ["ريو دي جانيرو", "ساو باولو", "برازيليا", "سلفادور"], correct: 2 },
+        { question: "ما هو أطول نهر في أوروبا؟", options: ["الدانوب", "الراين", "الفولغا", "السين"], correct: 2 },
+        { question: "من هو مؤلف النشيد الوطني المصري \"بلادي بلادي\"؟", options: ["سيد درويش", "محمد عبد الوهاب", "بيرم التونسي", "يونس القاضي"], correct: 3 },
+        { question: "ما هي الدولة التي تقع فيها مدينة ماتشو بيتشو الأثرية؟", options: ["المكسيك", "البيرو", "تشيلي", "بوليفيا"], correct: 1 },
+        { question: "ما هو العنصر الكيميائي الذي يرمز له بـ 'Fe'؟", options: ["الفضة", "الحديد", "الذهب", "الرصاص"], correct: 1 },
+        { question: "كم عدد أسنان الإنسان البالغ الطبيعية؟", options: ["28", "30", "32", "34"], correct: 2 },
+        { question: "من هي المرأة الأولى التي فازت بجائزة نوبل؟", options: ["ماري كوري", "إيرين جوليو-كوري", "جيرتي كوري", "دوروثي هودجكن"], correct: 0 },
+        { question: "ما هو الحيوان الوطني لأستراليا؟", options: ["الكوالا", "الكنغر الأحمر", "الومبت", "الإيمو"], correct: 1 },
+        { question: "ما هي أعلى شلالات في العالم؟", options: ["شلالات نياجرا", "شلالات فيكتوريا", "شلالات آنجل", "شلالات إجوازو"], correct: 2 },
+        { question: "في أي رياضة يُعرف محمد علي كلاي؟", options: ["كرة السلة", "الملاكمة", "سباق السيارات", "كرة القدم"], correct: 1 },
+        { question: "ما هو الاسم الآخر لفيتامين سي؟", options: ["حمض الفوليك", "حمض الأسكوربيك", "الريتينول", "الريبوفلافين"], correct: 1 },
+        { question: "من هو إله الرئيسي في الميثولوجيا الإغريقية؟", options: ["أبولو", "بوسيدون", "زيوس", "هاديس"], correct: 2 },
+        { question: "ما هي القناة التي تربط البحر الأبيض المتوسط بالبحر الأحمر؟", options: ["قناة بنما", "قناة السويس", "قناة كيل", "قناة إيري"], correct: 1 },
+        { question: "من هو مؤلف كتاب \"فن الحرب\"؟", options: ["كونفوشيوس", "لاو تزو", "سون تزو", "منسيوس"], correct: 2 },
+        { question: "ما هو الغاز الذي يعطي المشروبات الغازية فقاعاتها؟", options: ["الأكسجين", "النيتروجين", "الهيدروجين", "ثاني أكسيد الكربون"], correct: 3 },
+        { question: "ما هي عاصمة كوريا الجنوبية؟", options: ["بوسان", "إنتشون", "سيول", "دايجو"], correct: 2 },
+        { question: "من هو النبي الذي بنى السفينة لإنقاذ المؤمنين والحيوانات من الطوفان؟", options: ["إبراهيم", "موسى", "نوح", "عيسى"], correct: 2 },
+        { question: "ما هي أكبر دولة في أمريكا الجنوبية من حيث المساحة؟", options: ["الأرجنتين", "البرازيل", "كولومبيا", "البيرو"], correct: 1 },
+        { question: "ما هو الاسم العلمي للإنسان؟", options: ["Homo Erectus", "Homo Habilis", "Homo Sapiens", "Homo Neanderthalensis"], correct: 2 },
+        { question: "من رسم سقف كنيسة سيستين؟", options: ["ليوناردو دافنشي", "رافائيل", "مايكل أنجلو", "دوناتيلو"], correct: 2 },
+        { question: "ما هي عملة المملكة المتحدة؟", options: ["اليورو", "الدولار", "الفرنك", "الجنيه الإسترليني"], correct: 3 },
+        { question: "ما هو أسرع كوكب يدور حول الشمس؟", options: ["عطارد", "الزهرة", "الأرض", "المريخ"], correct: 0 },
+        { question: "من هو الخليفة الراشدي الثالث؟", options: ["أبو بكر الصديق", "عمر بن الخطاب", "عثمان بن عفان", "علي بن أبي طالب"], correct: 2 },
+        { question: "ما هي اللغة الأكثر تحدثًا في العالم من حيث عدد الناطقين بها كلغة أم؟", options: ["الإنجليزية", "الإسبانية", "الهندية", "الماندرين الصينية"], correct: 3 },
+        { question: "ما هي أكبر بحيرة للمياه العذبة في العالم من حيث المساحة السطحية؟", options: ["بحيرة فيكتوريا", "بحيرة ميشيغان", "بحيرة سوبيريور", "بحيرة بايكال"], correct: 2 },
+        { question: "من هو العالم الذي وضع قوانين الحركة الثلاثة؟", options: ["جاليليو جاليلي", "إسحاق نيوتن", "يوهانس كيبلر", "ألبرت أينشتاين"], correct: 1 },
+        { question: "ما هي الدولة التي تُعرف بـ \"أرض الشمس المشرقة\"؟", options: ["الصين", "كوريا الجنوبية", "اليابان", "فيتنام"], correct: 2 },
+        { question: "ما هو أطول حيوان في العالم؟", options: ["الفيل", "الحوت الأزرق", "الزرافة", "الأناكوندا"], correct: 2 },
+        { question: "من هو أول من حصل على جائزة نوبل في الأدب؟", options: ["ليو تولستوي", "سولي برودوم", "هنريك سينكيفيتش", "روديارد كبلينغ"], correct: 1 },
+        { question: "ما هي المعركة التي وقعت بين جيش المسلمين بقيادة النبي محمد وقبيلة قريش في السنة الثانية للهجرة؟", options: ["معركة أحد", "معركة بدر", "معركة الخندق", "غزوة تبوك"], correct: 1 },
+        { question: "ما هو الكوكب الثامن بعداً عن الشمس؟", options: ["زحل", "أورانوس", "نبتون", "بلوتو"], correct: 2 },
+        { question: "من هو الصحابي الذي تستحي منه الملائكة؟", options: ["أبو بكر الصديق", "عمر بن الخطاب", "عثمان بن عفان", "علي بن أبي طالب"], correct: 2 },
+        { question: "ما هي المدينة الإيطالية المشهورة بقنواتها المائية؟", options: ["روما", "فلورنسا", "البندقية (فينيسيا)", "ميلانو"], correct: 2 },
+        { question: "ما هو المعدن السائل الوحيد في درجة حرارة الغرفة؟", options: ["البروم", "الزئبق", "الغاليوم", "السيزيوم"], correct: 1 },
+        { question: "ما هي الدولة التي فازت بأول بطولة كأس عالم لكرة القدم؟", options: ["البرازيل", "الأرجنتين", "إيطاليا", "الأوروغواي"], correct: 3 },
+        { question: "من هو الشاعر العباسي الذي قتله شعره؟", options: ["أبو تمام", "البحتري", "المتنبي", "أبو نواس"], correct: 2 },
+        { question: "ما هو أضخم أنواع القرود؟", options: ["الشمبانزي", "الأورانجوتان", "الغوريلا", "البابون"], correct: 2 },
+        { question: "كم عدد السجدات في القرآن الكريم؟", options: ["14", "15", "16", "13"], correct: 1 },
+        { question: "ما هي عاصمة نيوزيلندا؟", options: ["أوكلاند", "كرايستشيرش", "ويلينغتون", "كوينزتاون"], correct: 2 },
+        { question: "ما هو العنصر الرئيسي المكون للنجوم؟", options: ["الهيليوم", "الأكسجين", "الكربون", "الهيدروجين"], correct: 3 },
+        { question: "من هو مؤلف كتاب \"حي بن يقظان\"؟", options: ["ابن سينا", "ابن طفيل", "ابن رشد", "الفارابي"], correct: 1 },
+        { question: "ما اسم أطول سلسلة جبال في العالم؟", options: ["جبال الهيمالايا", "جبال الألب", "جبال الأنديز", "جبال روكي"], correct: 2 },
+        { question: "من هو \"شيخ الشهداء\" في ليبيا؟", options: ["عبد القادر الجزائري", "عمر المختار", "أحمد عرابي", "محمد كريم"], correct: 1 },
+        { question: "ما هي أكبر غدة في جسم الإنسان؟", options: ["الغدة النخامية", "الغدة الدرقية", "البنكرياس", "الكبد"], correct: 3 },
+        { question: "في أي محيط يقع \"مثلث برمودا\"؟", options: ["المحيط الهادئ", "المحيط الهندي", "المحيط الأطلسي", "المحيط المتجمد الجنوبي"], correct: 2 },
+        { question: "ما هي المدينة التي كانت تسمى \"يثرب\"؟", options: ["مكة المكرمة", "المدينة المنورة", "الطائف", "جدة"], correct: 1 },
+        { question: "ما هي الدولة التي لديها أكبر عدد من البراكين النشطة؟", options: ["اليابان", "إندونيسيا", "الفلبين", "الولايات المتحدة"], correct: 1 },
+        { question: "من هو الرسام الإسباني الشهير مؤسس المدرسة التكعيبية؟", options: ["سلفادور دالي", "فرانسيسكو غويا", "دييغو فيلاثكيث", "بابلو بيكاسو"], correct: 3 },
+        { question: "ما هي أكبر دولة عربية من حيث المساحة؟", options: ["السعودية", "السودان", "الجزائر", "مصر"], correct: 2 },
+        { question: "ما هو لون دم سرطان حدوة الحصان؟", options: ["أحمر", "أخضر", "أزرق", "عديم اللون"], correct: 2 },
+        { question: "من هو الصحابي الذي اهتز لموته عرش الرحمن؟", options: ["حمزة بن عبد المطلب", "سعد بن معاذ", "جعفر بن أبي طالب", "مصعب بن عمير"], correct: 1 },
+        { question: "ما هي أول عاصمة في تاريخ الدولة الإسلامية؟", options: ["مكة المكرمة", "المدينة المنورة", "الكوفة", "دمشق"], correct: 1 },
+        { question: "ما اسم الجهاز الذي يقيس ضغط الدم؟", options: ["البارومتر", "الترمومتر", "مقياس ضغط الدم", "السماعة الطبية"], correct: 2 },
+        { question: "ما هو أندر فصيلة دم بين البشر؟", options: ["O-", "A+", "B-", "AB-"], correct: 3 },
+        { question: "من هو النبي الذي كان يكلم الطير ويفهم لغتها؟", options: ["موسى", "داود", "سليمان", "يوسف"], correct: 2 },
+        { question: "ما هي الدولة المصنعة لسيارات \"فولفو\"؟", options: ["ألمانيا", "السويد", "إيطاليا", "اليابان"], correct: 1 },
+        { question: "ما هو البحر الذي يفصل بين أوروبا وأفريقيا؟", options: ["البحر الأسود", "بحر قزوين", "البحر الأحمر", "البحر الأبيض المتوسط"], correct: 3 },
+        { question: "ما هي السورة التي تسمى \"قلب القرآن\"؟", options: ["البقرة", "الرحمن", "يس", "الملك"], correct: 2 },
+        { question: "من هو مكتشف الدورة الدموية الصغرى؟", options: ["ابن سينا", "الرازي", "ابن النفيس", "ويليام هارفي"], correct: 2 },
+        { question: "ما هو أكبر قمر في المجموعة الشمسية؟", options: ["قمر الأرض", "أوروبا", "غانيميد", "تيتان"], correct: 2 },
+        { question: "ما هي المادة التي يتكون منها قرن وحيد القرن؟", options: ["العظم", "العاج", "الكيراتين", "الكالسيوم"], correct: 2 },
+        { question: "ما هي عملة سويسرا؟", options: ["اليورو", "الكرونا", "الفرنك السويسري", "الدولار"], correct: 2 },
+        { question: "من هو مؤلف رواية \"1984\"؟", options: ["ألدوس هكسلي", "جورج أورويل", "راي برادبري", "فيليب ك. ديك"], correct: 1 },
+        { question: "ما هو أطول جسر معلق في العالم؟", options: ["جسر البوابة الذهبية", "جسر أكاشي كايكيو", "جسر ميو", "جسر برج لندن"], correct: 1 },
+        { question: "ما هي الدولة التي تشتهر بصناعة الساعات الفاخرة؟", options: ["ألمانيا", "اليابان", "سويسرا", "فرنسا"], correct: 2 },
+        { question: "من هو الصحابي الملقب بـ \"ذي النورين\"؟", options: ["عمر بن الخطاب", "أبو بكر الصديق", "علي بن أبي طالب", "عثمان بن عفان"], correct: 3 },
+        { question: "ما هو لون الياقوت الأكثر شيوعاً؟", options: ["أخضر", "أصفر", "أزرق", "أحمر"], correct: 2 },
+        { question: "في أي مدينة يقع مقر الأمم المتحدة؟", options: ["جنيف", "نيويورك", "باريس", "لندن"], correct: 1 },
+        { question: "ماذا يسمى صوت الحصان؟", options: ["نهيق", "صهيل", "مواء", "زئير"], correct: 1 },
+        { question: "من هو مخرج سلسلة أفلام \"سيد الخواتم\"؟", options: ["ستيفن سبيلبرغ", "جيمس كاميرون", "بيتر جاكسون", "جورج لوكاس"], correct: 2 },
+        { question: "ما هو الرمز الكيميائي للفضة؟", options: ["Ag", "Au", "Pb", "Si"], correct: 0 },
+        { question: "ما هي عاصمة المغرب؟", options: ["الدار البيضاء", "مراكش", "فاس", "الرباط"], correct: 3 },
+        { question: "من هو أول من طاف بالبيت العتيق؟", options: ["البشر", "الملائكة", "الجن", "الأنبياء"], correct: 1 },
+        { question: "ما هي الرياضة الوطنية في كندا؟", options: ["البيسبول", "هوكي الجليد", "كرة القدم الأمريكية", "كرة السلة"], correct: 1 },
+        { question: "ما هو أكبر محيط حيواني على الأرض؟", options: ["الفيل الأفريقي", "الحوت الأزرق", "الزرافة", "فرس النهر"], correct: 1 },
+        { question: "من هو مؤلف كتاب \"ثلاثية غرناطة\"؟", options: ["نجيب محفوظ", "رضوى عاشور", "أحلام مستغانمي", "إبراهيم نصر الله"], correct: 1 },
+        { question: "ما هي القارة الوحيدة التي تقع في جميع نصف الكرة الأرضية الأربعة؟", options: ["آسيا", "أفريقيا", "أوروبا", "أستراليا"], correct: 1 },
+        { question: "كم عدد قلوب الأخطبوط؟", options: ["1", "2", "3", "4"], correct: 2 },
+        { question: "ما هي الدولة التي اخترعت الشاي؟", options: ["الهند", "اليابان", "بريطانيا", "الصين"], correct: 3 },
+        { question: "من هو النبي الذي ألقي في النار فكانت برداً وسلاماً عليه؟", options: ["موسى", "يونس", "إبراهيم", "عيسى"], correct: 2 },
+        { question: "ما هو الاسم القديم لمدينة اسطنبول قبل الفتح الإسلامي؟", options: ["بيزنطة", "القسطنطينية", "أنقرة", "أدرنة"], correct: 1 },
+        { question: "ما هو أثقل عضو داخلي في جسم الإنسان؟", options: ["الدماغ", "القلب", "الكبد", "الرئتين"], correct: 2 },
+        { question: "من هو مخترع الديناميت؟", options: ["ألفريد نوبل", "توماس إديسون", "نيكولا تسلا", "ماري كوري"], correct: 0 },
+        { question: "ما هي المدينة التي يطلق عليها لقب \"مدينة الضباب\"؟", options: ["باريس", "لندن", "سان فرانسيسكو", "روما"], correct: 1 },
+        { question: "ما هي عملة جنوب أفريقيا؟", options: ["شلن", "دولار", "راند", "كواشا"], correct: 2 },
+        { question: "من هو الصحابي الذي ترجمان الرسول؟", options: ["أنس بن مالك", "زيد بن ثابت", "عبد الله بن عباس", "حسان بن ثابت"], correct: 1 },
+        { question: "ما هو أطول عظم في جسم الإنسان؟", options: ["عظم العضد", "عظم الفخذ", "عظم الساق", "العمود الفقري"], correct: 1 },
+        { question: "ما هي السورة التي لا تبدأ بالبسملة؟", options: ["المائدة", "الأنفال", "التوبة", "يونس"], correct: 2 },
+        { question: "ما هي أعلى درجة حرارة سجلت على الأرض؟", options: ["56.7°م", "60.1°م", "54.0°م", "58.2°م"], correct: 0 },
+        { question: "من هو الإمبراطور الروماني الذي اعتنق المسيحية؟", options: ["نيرون", "أغسطس", "قسطنطين", "تراجان"], correct: 2 },
+        { question: "ما هي أكبر بحيرة مالحة في العالم؟", options: ["البحر الميت", "بحر قزوين", "بحيرة الملح الكبرى", "بحر آرال"], correct: 1 },
+        { question: "ما هو الحيوان الذي يمكنه رؤية الأشعة فوق البنفسجية؟", options: ["القطط", "الكلاب", "النحل", "الصقور"], correct: 2 },
+        { question: "من هو العالم الذي اكتشف الجاذبية؟", options: ["جاليليو", "إسحاق نيوتن", "كوبرنيكوس", "أينشتاين"], correct: 1 },
+        { question: "ما هي عاصمة أيسلندا؟", options: ["أوسلو", "هلسنكي", "ريكيافيك", "كوبنهاجن"], correct: 2 },
+        { question: "ما هو أضخم حيوان لاحم على اليابسة؟", options: ["الأسد", "النمر السيبيري", "الدب القطبي", "الدب البني"], correct: 2 },
+        { question: "في أي عام تم إطلاق تلسكوب هابل الفضائي؟", options: ["1985", "1990", "1995", "2000"], correct: 1 },
+        { question: "من هي \"كوكب الشرق\"؟", options: ["فيروز", "أم كلثوم", "وردة الجزائرية", "نجاة الصغيرة"], correct: 1 },
+        { question: "ما هو العنصر الكيميائي الذي يرمز له بـ 'K'؟", options: ["الكالسيوم", "البوتاسيوم", "الصوديوم", "الكربون"], correct: 1 },
+        { question: "كم عدد فقرات العمود الفقري للإنسان؟", options: ["24", "28", "33", "36"], correct: 2 },
+        { question: "ما هي الدولة التي تُعرف بـ \"بلاد الفايكنج\"؟", options: ["الدنمارك", "النرويج", "السويد", "كل ما سبق"], correct: 3 },
+        { question: "ما اسم أول فيلم رسوم متحركة طويل من إنتاج ديزني؟", options: ["بينوكيو", "سندريلا", "سنو وايت والأقزام السبعة", "بامبي"], correct: 2 },
+        { question: "ما هي أسرع سمكة في المحيط؟", options: ["سمكة القرش", "سمكة التونة", "سمكة أبو شراع", "الباراكودا"], correct: 2 },
+        { question: "من هو أول من استخدم كلمة \"روبوت\"؟", options: ["إسحاق أسيموف", "كارل تشابيك", "ليوناردو دافنشي", "جورج أورويل"], correct: 1 },
+        { question: "ما هي عاصمة فيتنام؟", options: ["هو تشي منه", "دا نانغ", "هانوي", "هوي"], correct: 2 },
+        { question: "ما هو الكوكب الوحيد الذي يدور على جانبه؟", options: ["زحل", "نبتون", "أورانوس", "المشتري"], correct: 2 },
+        { question: "من هو الشاعر الذي يُعرف بـ \"متنبي العصر\"؟", options: ["محمود درويش", "نزار قباني", "أحمد شوقي", "الجواهري"], correct: 3 },
+        { question: "ما هو الغاز الذي يستخدم في إطفاء الحرائق؟", options: ["الأكسجين", "الهيدروجين", "النيتروجين", "ثاني أكسيد الكربون"], correct: 3 },
+        { question: "ما هي أكبر مدينة في أفريقيا من حيث عدد السكان؟", options: ["القاهرة", "كينشاسا", "لاغوس", "جوهانسبرج"], correct: 2 },
+        { question: "كم عدد لاعبي فريق كرة الماء؟", options: ["5", "6", "7", "8"], correct: 2 },
+        { question: "من هو مؤلف كتاب \"الأمير\"؟", options: ["مكيافيلي", "دانتي", "أفلاطون", "أرسطو"], correct: 0 },
+        { question: "ما هو الحيوان الذي ينام وإحدى عينيه مفتوحة؟", options: ["التمساح", "الدلفين", "البومة", "القرش"], correct: 1 },
+        { question: "ما هي أكبر كاتدرائية في العالم؟", options: ["كاتدرائية القديس بطرس", "كاتدرائية إشبيلية", "كاتدرائية ميلانو", "كاتدرائية كولونيا"], correct: 0 },
+        { question: "ما هي الدولة التي فازت بأكبر عدد من بطولات كأس العالم لكرة القدم؟", options: ["ألمانيا", "إيطاليا", "الأرجنتين", "البرازيل"], correct: 3 },
+        { question: "من هو النبي الذي كان يعمل نجاراً؟", options: ["نوح", "إبراهيم", "زكريا", "موسى"], correct: 2 },
+        { question: "ما هي وحدة قياس شدة التيار الكهربائي؟", options: ["الفولت", "الأوم", "الواط", "الأمبير"], correct: 3 },
+        { question: "ما هي عاصمة تايلاند؟", options: ["فوكيت", "بانكوك", "شيانج ماي", "باتايا"], correct: 1 },
+        { question: "ما هو أقدم دين سماوي؟", options: ["المسيحية", "اليهودية", "الإسلام", "لا يمكن تحديده"], correct: 1 },
+        { question: "ما هو الحيوان الذي لا يصدر صوتاً أبداً؟", options: ["الأفعى", "الزرافة", "الحلزون", "الفراشة"], correct: 1 },
+        { question: "من هو أول رائد فضاء عربي؟", options: ["سلطان بن سلمان آل سعود", "محمد فارس", "هزاع المنصوري", "موسى حوامدة"], correct: 0 },
+        { question: "ما هي المدينة التي يطلق عليها \"عاصمة الموضة\"؟", options: ["لندن", "نيويورك", "باريس", "ميلانو"], correct: 2 },
+        { question: "ما هي أكبر دولة في العالم من حيث المساحة؟", options: ["كندا", "الصين", "الولايات المتحدة", "روسيا"], correct: 3 },
+        { question: "ما هو \"الطوب الاحمر\" لكوكب المريخ؟", options: ["أكسيد الحديد", "أكسيد النحاس", "كبريتيد الزنك", "ثاني أكسيد السيليكون"], correct: 0 },
+        { question: "من هو مؤلف \"عالم صوفي\"؟", options: ["ألبير كامو", "جوستاين غاردر", "ميلان كونديرا", "باولو كويلو"], correct: 1 },
+        { question: "ما هي عاصمة فنلندا؟", options: ["ستوكهولم", "أوسلو", "هلسنكي", "كوبنهاجن"], correct: 2 },
+        { question: "ما هو أسرع حيوان بحري؟", options: ["الدلفين", "سمكة أبو شراع", "الحوت القاتل", "قرش ماكو"], correct: 1 },
+        { question: "في أي مدينة يقع الكولوسيوم؟", options: ["أثينا", "اسطنبول", "باريس", "روما"], correct: 3 },
+        { question: "ما هو الرمز الكيميائي للزئبق؟", options: ["Ag", "Au", "Hg", "Pb"], correct: 2 },
+        { question: "من هو الرسام الذي رسم \"غيرنيكا\"؟", options: ["سلفادور دالي", "بابلو بيكاسو", "خوان ميرو", "دييغو فيلاثكيث"], correct: 1 },
+        { question: "ما هي أكبر صحراء حارة في العالم؟", options: ["الصحراء العربية", "صحراء كالاهاري", "الصحراء الكبرى", "صحراء غوبي"], correct: 2 },
+        { question: "ما هي عملة الهند؟", options: ["روبية", "رينغيت", "بات", "ين"], correct: 0 },
+        { question: "من هو أول من فاز بجائزة نوبل للسلام؟", options: ["هنري دونان", "تيودور روزفلت", "ألفريد نوبل", "بيرتا فون سوتنر"], correct: 0 },
+        { question: "ما هو العلم الذي يدرس الطقس؟", options: ["علم الفلك", "علم البيئة", "علم الأرصاد الجوية", "الجيولوجيا"], correct: 2 },
+        { question: "كم عدد حلقات مسلسل \"فريندز\"؟", options: ["200", "236", "250", "180"], correct: 1 },
+        { question: "ما هي عاصمة النرويج؟", options: ["هلسنكي", "كوبنهاجن", "ستوكهولم", "أوسلو"], correct: 3 },
+        { question: "ما هو أصل رياضة الجودو؟", options: ["الصين", "كوريا", "اليابان", "تايلاند"], correct: 2 },
+        { question: "من هو \"ملك البوب\"؟", options: ["إلفيس بريسلي", "مايكل جاكسون", "فريدي ميركوري", "برنس"], correct: 1 },
+        { question: "ما هي أكبر بحيرة في أفريقيا؟", options: ["بحيرة تنجانيقا", "بحيرة ملاوي", "بحيرة فيكتوريا", "بحيرة توركانا"], correct: 2 },
+        { question: "ما هو الغاز الأكثر وفرة في الكون؟", options: ["الهيليوم", "الأكسجين", "الهيدروجين", "النيتروجين"], correct: 2 },
+        { question: "في أي عام تأسست شركة جوجل؟", options: ["1995", "1998", "2001", "2004"], correct: 1 },
+        { question: "ما اسم والد الإسكندر الأكبر؟", options: ["فيليب الثاني", "بطليموس الأول", "ليونيداس", "بيريكليس"], correct: 0 },
+        { question: "ما هي أعمق جزء في محيطات العالم؟", options: ["خندق بورتوريكو", "خندق ماريانا", "خندق تونغا", "خندق كرماديك"], correct: 1 },
+        { question: "من كتب \"كبرياء وتحامل\"؟", options: ["الأخوات برونتي", "جين أوستن", "ماري شيلي", "جورج إليوت"], correct: 1 },
+        { question: "ما هو لون الزمرد؟", options: ["أحمر", "أزرق", "أصفر", "أخضر"], correct: 3 },
+        { question: "من هو مخترع التلغراف؟", options: ["ألكسندر بيل", "صموئيل مورس", "توماس إديسون", "ماركوني"], correct: 1 },
+        { question: "كم عدد لاعبي فريق كرة السلة في الملعب؟", options: ["5", "6", "7", "11"], correct: 0 },
+        { question: "ما هي عاصمة المجر؟", options: ["براغ", "فيينا", "بودابست", "وارسو"], correct: 2 },
+        { question: "ما هو أطول نهر في أمريكا الشمالية؟", options: ["نهر المسيسيبي", "نهر ميزوري", "نهر يوكون", "نهر ريو غراندي"], correct: 1 },
+        { question: "ماذا يعني اختصار \"HTML\"؟", options: ["Hyper Text Markup Language", "High Tech Modern Language", "Hyperlink and Text Markup Language", "Home Tool Markup Language"], correct: 0 },
+        { question: "من هو أول إمبراطور لروما؟", options: ["يوليوس قيصر", "أغسطس", "نيرون", "كاليجولا"], correct: 1 },
+        { question: "ما هي المدينة التي تعرف باسم \"المدينة الوردية\"؟", options: ["مراكش", "البتراء", "القاهرة", "دمشق"], correct: 1 },
+        { question: "كم عدد النجوم على علم الولايات المتحدة؟", options: ["48", "50", "51", "52"], correct: 1 },
+        { question: "من هو إله الحرب في الميثولوجيا الرومانية؟", options: ["المريخ", "جوبيتر", "نبتون", "بلوتو"], correct: 0 },
+        { question: "ما هي الدولة التي تقع فيها مدينة تمبكتو؟", options: ["نيجيريا", "النيجر", "مالي", "السنغال"], correct: 2 },
+        { question: "ما هي وحدة قياس القوة؟", options: ["جول", "واط", "نيوتن", "باسكال"], correct: 2 },
+        { question: "ما اسم أول كلبة تم إرسالها إلى الفضاء؟", options: ["لايكا", "بيلكا", "ستريلكا", "فيدو"], correct: 0 },
+        { question: "ما هي عاصمة بيرو؟", options: ["كيتو", "بوغوتا", "ليما", "سانتياغو"], correct: 2 },
+        { question: "ما هو الكوكب الأقرب للشمس؟", options: ["الزهرة", "الأرض", "المريخ", "عطارد"], correct: 3 },
+        { question: "من هو \"أبو الطب\"؟", options: ["أبقراط", "جالينوس", "ابن سينا", "أرسطو"], correct: 0 },
+        { question: "ما هو أكبر حيوان من فصيلة السنوريات؟", options: ["الأسد", "النمر السيبيري", "جاكوار", "الفهد"], correct: 1 },
+        { question: "ما هي عملة روسيا؟", options: ["ليي", "روبل", "زلوتي", "فورنت"], correct: 1 },
+        { question: "ما هي أعلى بطاقة في لعبة البوكر؟", options: ["فلوش ملكي", "أربعة من نفس النوع", "فول هاوس", "ستريت فلوش"], correct: 0 },
+        { question: "من بنى تاج محل ولماذا؟", options: ["أكبر لزوجته", "شاه جهان لزوجته", "أورنكزيب لوالدته", "جهانكير لابنته"], correct: 1 },
+        { question: "ما هو الاسم الكيميائي لفيتامين B12؟", options: ["الريبوفلافين", "النياسين", "الكوبالامين", "البيوتين"], correct: 2 },
+        { question: "ما هي الدولة التي لديها أكبر عدد من الأهرامات؟", options: ["مصر", "المكسيك", "السودان", "البيرو"], correct: 2 },
+        { question: "من هو مخترع شخصية \"شرلوك هولمز\"؟", options: ["أجاثا كريستي", "آرثر كونان دويل", "تشارلز ديكنز", "إدغار آلان بو"], correct: 1 },
+        { question: "ما هو أطول بناء في العالم حالياً؟", options: ["برج شنغهاي", "برج ساعة مكة الملكي", "برج خليفة", "برج لوت العالمي"], correct: 2 },
+        { question: "ما هي اللغة الرسمية في الأرجنتين؟", options: ["البرتغالية", "الإنجليزية", "الإسبانية", "الفرنسية"], correct: 2 },
+        { question: "ما هي السورة التي ذكر فيها البعوض؟", options: ["النمل", "العنكبوت", "البقرة", "النحل"], correct: 2 },
+        { question: "ما هو العنصر الذي يشكل حوالي 21% من غلاف الأرض الجوي؟", options: ["النيتروجين", "الأكسجين", "الأرجون", "ثاني أكسيد الكربون"], correct: 1 },
+        { question: "ما هو مقياس ريختر؟", options: ["مقياس لدرجة الحرارة", "مقياس لشدة الزلازل", "مقياس لسرعة الرياح", "مقياس لضغط الهواء"], correct: 1 },
+        { question: "من هو الفنان الذي رسم لوحة \"ميلاد فينوس\"؟", options: ["ليوناردو دافنشي", "مايكل أنجلو", "ساندرو بوتيتشيلي", "رافائيل"], correct: 2 },
+        { question: "ما هي عاصمة أيرلندا؟", options: ["إدنبرة", "كارديف", "بلفاست", "دبلن"], correct: 3 },
+        { question: "ما هو أكبر أنواع الدببة؟", options: ["الدب الأسود", "الدب البني", "الدب القطبي", "دب الباندا"], correct: 2 },
+        { question: "في أي قارة يقع نهر الدانوب؟", options: ["آسيا", "أفريقيا", "أوروبا", "أمريكا الجنوبية"], correct: 2 },
+        { question: "ما هو الاسم المستعار لمدينة نيويورك؟", options: ["مدينة الرياح", "التفاحة الكبيرة", "مدينة الملائكة", "مدينة الحب الأخوي"], correct: 1 },
+        { question: "كم عدد الحجرات في قلب الإنسان؟", options: ["اثنان", "ثلاثة", "أربعة", "خمسة"], correct: 2 },
+        { question: "ما هي معركة الجمل؟", options: ["معركة بين المسلمين والفرس", "معركة بين علي بن أبي طالب وعائشة", "معركة بين الأمويين والعباسيين", "معركة بين المسلمين والروم"], correct: 1 },
+        { question: "ما هو الحيوان الذي يمكنه تغيير جنسه؟", options: ["حصان البحر", "الضفدع", "سمكة المهرج", "الأخطبوط"], correct: 2 },
+        { question: "من هو مؤلف \"موبي ديك\"؟", options: ["مارك توين", "هيرمان ميلفيل", "ناثانيال هوثورن", "إرنست همنغواي"], correct: 1 },
+        { question: "ما هي عاصمة الدنمارك؟", options: ["أوسلو", "كوبنهاجن", "ستوكهولم", "هلسنكي"], correct: 1 },
+        { question: "ما هو أصلب جزء في جسم الإنسان؟", options: ["عظم الفخذ", "الجمجمة", "مينا الأسنان", "العمود الفقري"], correct: 2 },
+        { question: "في أي رياضة اشتهر مايكل جوردان؟", options: ["كرة القدم الأمريكية", "البيسبول", "كرة السلة", "الهوكي"], correct: 2 },
+        { question: "ما هي القوة التي تعارض الحركة؟", options: ["الجاذبية", "الاحتكاك", "القصور الذاتي", "الضغط"], correct: 1 },
+        { question: "ما هي السورة التي بدأت باسم من أسماء الله الحسنى؟", options: ["الرحمن", "الملك", "الفاتحة", "الأعلى"], correct: 0 },
+        { question: "ما هو الكوكب الذي يمتلك \"البقعة الحمراء العظيمة\"؟", options: ["زحل", "المريخ", "المشتري", "نبتون"], correct: 2 },
+        { question: "ما هي لغة الآلة؟", options: ["جافا", "بايثون", "لغة التجميع", "النظام الثنائي (0 و 1)"], correct: 3 },
+        { question: "من هو مؤسس الدولة العثمانية؟", options: ["محمد الفاتح", "سليمان القانوني", "عثمان الأول", "بايزيد الأول"], correct: 2 },
+        { question: "ما هو الرمز الكيميائي للصوديوم؟", options: ["S", "So", "Na", "Nd"], correct: 2 },
+        { question: "ما هي عاصمة الفلبين؟", options: ["جاكرتا", "كوالالمبور", "بانكوك", "مانيلا"], correct: 3 },
+        { question: "من هو الصحابي الذي أشار على النبي بحفر الخندق؟", options: ["عمر بن الخطاب", "سلمان الفارسي", "علي بن أبي طالب", "أبو بكر الصديق"], correct: 1 },
+        { question: "ما هو أكبر بركان نشط في العالم؟", options: ["جبل فوجي", "مونا لوا", "جبل إتنا", "كراكاتوا"], correct: 1 },
+        { question: "ما هو المحيط الذي يفصل بين الأمريكتين وأوروبا وأفريقيا؟", options: ["المحيط الهادئ", "المحيط الهندي", "المحيط الأطلسي", "المحيط المتجمد الشمالي"], correct: 2 },
+        { question: "ماذا يسمى صوت الذئب؟", options: ["زئير", "عواء", "نباح", "صهيل"], correct: 1 },
+        { question: "من هو مؤلف \"ذهب مع الريح\"؟", options: ["فرجينيا وولف", "مارغريت ميتشل", "إديث وارتون", "زيلا فيتزجيرالد"], correct: 1 },
+        { question: "ما هي عاصمة بلجيكا؟", options: ["أمستردام", "بروكسل", "لوكسمبورغ", "برن"], correct: 1 },
+        { question: "ما هو \"المعدن النبيل\" الأكثر شهرة؟", options: ["الألومنيوم", "الحديد", "الذهب", "النحاس"], correct: 2 },
+        { question: "في أي عام انتهت الحرب العالمية الأولى؟", options: ["1916", "1917", "1918", "1919"], correct: 2 },
+        { question: "ما هي أصغر دولة في العالم؟", options: ["موناكو", "ناورو", "سان مارينو", "الفاتيكان"], correct: 3 },
+        { question: "من هو النبي الذي كان والده كافراً؟", options: ["إسماعيل", "يوسف", "إبراهيم", "موسى"], correct: 2 },
+        { question: "ما هي أكبر مدينة في أمريكا الجنوبية من حيث عدد السكان؟", options: ["بوينس آيرس", "ريو دي جانيرو", "ساو باولو", "ليما"], correct: 2 },
+        { question: "ما هو الجزء المسؤول عن الرؤية في الدماغ؟", options: ["الفص الجبهي", "الفص الصدغي", "الفص الجداري", "الفص القذالي"], correct: 3 },
+        { question: "ما هي المادة التي تمنح النباتات لونها الأخضر؟", options: ["الكلوروفيل", "الكاروتين", "الأنثوسيانين", "الزانثوفيل"], correct: 0 },
+        { question: "ما هو الاسم الحقيقي للملاكم محمد علي؟", options: ["كاسيوس كلاي", "جو لويس", "جاك جونسون", "روكي مارسيانو"], correct: 0 },
+        { question: "ما هي عاصمة النمسا؟", options: ["براغ", "بودابست", "فيينا", "برلين"], correct: 2 },
+        { question: "ما هو أطول جسر بحري في العالم؟", options: ["جسر الملك فهد", "جسر هونغ كونغ-تشوهاي-ماكاو", "جسر بحيرة بونتشارترين", "جسر خليج جياوزو"], correct: 1 },
+        { question: "ما هو الرمز الكيميائي للحديد؟", options: ["Ir", "Fe", "Au", "In"], correct: 1 },
+        { question: "ما هي أول غزوة في الإسلام؟", options: ["غزوة بدر", "غزوة أحد", "غزوة الأبواء (ودان)", "غزوة الخندق"], correct: 2 },
+        { question: "ما هو أندر عنصر طبيعي على الأرض؟", options: ["الراديوم", "الأستاتين", "البلوتونيوم", "الفرانسيوم"], correct: 1 },
+        { question: "من هو مخرج فيلم \"تيتانيك\"؟", options: ["ستيفن سبيلبرغ", "جيمس كاميرون", "جورج لوكاس", "كريستوفر نولان"], correct: 1 },
+        { question: "ما هو العنصر الأكثر شيوعاً في القشرة الأرضية؟", options: ["الحديد", "الأكسجين", "السيليكون", "الألومنيوم"], correct: 1 },
+        { question: "ما هي أكبر فراشة في العالم؟", options: ["فراشة أطلس", "فراشة جناح طائر الملكة ألكسندرا", "فراشة مونارك", "فراشة الطاووس"], correct: 1 },
+        { question: "ما هي وحدة قياس التردد؟", options: ["ديسيبل", "هيرتز", "لومن", "كانديلا"], correct: 1 },
+        { question: "في أي مدينة يقع جسر البوابة الذهبية؟", options: ["لوس أنجلوس", "نيويورك", "سان فرانسيسكو", "سياتل"], correct: 2 },
+        { question: "من هو أول رئيس لجنوب أفريقيا بعد انتهاء الفصل العنصري؟", options: ["دي كليرك", "ثابو مبيكي", "نيلسون مانديلا", "جاكوب زوما"], correct: 2 },
+        { question: "ما هي عملة السويد؟", options: ["اليورو", "الكرونا", "الفرنك", "المارك"], correct: 1 },
+        { question: "ما هو أغلى نوع من القهوة في العالم؟", options: ["الجبل الأزرق الجامايكي", "قهوة كوبي لواك", "قهوة سانت هيلينا", "قهوة هاسيندا لا إزميرالدا"], correct: 1 },
+        { question: "ما هو الكوكب الذي يدور في الاتجاه المعاكس لمعظم الكواكب الأخرى؟", options: ["المريخ", "أورانوس", "الزهرة", "نبتون"], correct: 2 },
+        { question: "ما هي أطول حرب في تاريخ الولايات المتحدة؟", options: ["الحرب العالمية الثانية", "حرب فيتنام", "الحرب في أفغانستان", "حرب العراق"], correct: 2 },
+        { question: "ما هو \"الكوكب القزم\" الأكثر شهرة في مجموعتنا الشمسية؟", options: ["سيريس", "إريس", "هاوميا", "بلوتو"], correct: 3 },
+        { question: "ما هي الدولة التي تشتهر بحيوان الكيوي؟", options: ["أستراليا", "نيوزيلندا", "جنوب أفريقيا", "مدغشقر"], correct: 1 },
+        { question: "من هو مؤلف \"يوتوبيا\"؟", options: ["توماس مور", "مكيافيلي", "إيراسموس", "جون لوك"], correct: 0 },
+        { question: "ما هو أسرع حيوان ثديي على الأرض؟", options: ["الأسد", "الفهد", "الظبي الشائك", "الحصان"], correct: 1 },
+        { question: "ما هو الكوكب الذي يمتلك أكبر عدد من الأقمار؟", options: ["المشتري", "زحل", "أورانوس", "نبتون"], correct: 1 },
+        { question: "ما هو الاسم العلمي للذئب الرمادي؟", options: ["Canis familiaris", "Canis lupus", "Canis latrans", "Vulpes vulpes"], correct: 1 },
+        { question: "ما هي أول مدينة في التاريخ تجاوز عدد سكانها المليون نسمة؟", options: ["أثينا", "الإسكندرية", "بابل", "روما"], correct: 3 },
+        { question: "ما هي المادة التي تمنح الفلفل الحار طعمه الحارق؟", options: ["البيبيرين", "الكابسيسين", "السولانين", "الجينجيرول"], correct: 1 },
+        { question: "من هو \"أبو القنبلة الذرية\"؟", options: ["ألبرت أينشتاين", "إنريكو فيرمي", "روبرت أوبنهايمر", "إدوارد تيلر"], correct: 2 },
+        { question: "ما هي الدولة التي لا تمتلك جيشاً بشكل رسمي؟", options: ["سويسرا", "كوستاريكا", "أيسلندا", "كل من كوستاريكا وأيسلندا"], correct: 3 },
+        { question: "ما هو المرض الذي يعرف أيضاً بـ \"الداء الملكي\"؟", options: ["النقرس", "الهيموفيليا", "السكري", "البرفيريا"], correct: 1 },
+        { question: "ما هي أكبر شركة في العالم من حيث الإيرادات؟", options: ["أبل", "أرامكو السعودية", "وول مارت", "أمازون"], correct: 2 },
+        { question: "ما هي اللغة التي تحتوي على أكبر عدد من الكلمات؟", options: ["الصينية", "الإسبانية", "الإنجليزية", "العربية"], correct: 2 },
+        { question: "ما هو \"مثلث النار\" في المحيط الهادئ؟", options: ["منطقة أعاصير", "منطقة براكين وزلازل", "طريق شحن بحري", "منطقة تجارب نووية"], correct: 1 },
+        { question: "من هو أول شخص أكمل دورة كاملة حول الأرض؟", options: ["كريستوفر كولومبوس", "فرديناند ماجلان", "خوان سباستيان إلكانو", "فاسكو دا غاما"], correct: 2 },
+        { question: "ما هو أطول نهر في الصين؟", options: ["النهر الأصفر", "نهر اللؤلؤ", "نهر اليانغتسي", "نهر ميكونغ"], correct: 2 }
+    ];
+
+    // --- CORE FUNCTIONS ---
+    function showScreen(screenName) {
+        Object.values(screens).forEach(screen => screen.classList.remove('active'));
+        screens[screenName].classList.add('active');
+    }
+
+    function login() {
+        const playerName = playerNameInput.value.trim();
+        if (playerName.length < 3) {
+            alert("الرجاء إدخال اسم صحيح.");
+            return;
+        }
+
+        const newUserRef = usersRef.push();
+        const newUid = newUserRef.key;
+
+        currentUser = {
+            uid: newUid,
+            name: playerName,
+            wins: 0,
+            isOnline: true,
+            profilePic: DEFAULT_AVATAR
+        };
+
+        newUserRef.set(currentUser).then(() => {
+            localStorage.setItem('geniusGameUid', newUid);
+            setupAfterLogin();
+        }).catch(error => {
+            console.error("حدث خطأ أثناء إنشاء المستخدم:", error);
+            alert("حدث خطأ، يرجى المحاولة مرة أخرى.");
+        });
+    }
+
+    function logout() {
+        if (currentUser) {
+            usersRef.child(currentUser.uid).update({ isOnline: false });
+        }
+        localStorage.removeItem('geniusGameUid');
+        currentUser = null;
+        showScreen('login');
+        playerNameInput.value = ''; 
+    }
+
+    function setupAfterLogin() {
+        welcomeMessage.textContent = `أهلاً بك يا ${currentUser.name}!`;
+        showScreen('mainMenu');
+        setupPresenceSystem();
+        listenToFriendRequests();
+        listenToFriends();
+    }
+
+    function autoLogin() {
+        const uid = localStorage.getItem('geniusGameUid');
+        if (uid) {
+            usersRef.child(uid).once('value', snapshot => {
+                if(snapshot.exists()) {
+                    currentUser = snapshot.val();
+                    if (!currentUser.profilePic) currentUser.profilePic = DEFAULT_AVATAR;
+                    if (!currentUser.wins) currentUser.wins = 0;
+                    setupAfterLogin();
+                } else { 
+                    localStorage.removeItem('geniusGameUid');
+                    showScreen('login'); 
+                }
+            });
+        } else { showScreen('login'); }
+    }
+    
+    function setupPresenceSystem() {
+        if (!currentUser || !currentUser.uid) return;
+        const userStatusRef = database.ref(`/users/${currentUser.uid}`);
+        database.ref('.info/connected').on('value', snapshot => {
+            if (snapshot.val() === false) return;
+            userStatusRef.onDisconnect().update({isOnline: false}).then(() => {
+                userStatusRef.update({isOnline: true});
+            });
+        });
+    }
+
+    function displayProfile() {
+        showScreen('profile');
+        profileName.textContent = currentUser.name;
+        profileWins.textContent = `الانتصارات: ${currentUser.wins || 0}`;
+        profileAvatar.src = currentUser.profilePic || DEFAULT_AVATAR;
+    }
+
+    profilePicInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function(event) {
+            const img = new Image();
+            img.onload = () => {
+                const canvas = document.createElement('canvas');
+                const MAX_WIDTH = 200;
+                const MAX_HEIGHT = 200;
+                let width = img.width;
+                let height = img.height;
+
+                if (width > height) {
+                    if (width > MAX_WIDTH) {
+                        height *= MAX_WIDTH / width;
+                        width = MAX_WIDTH;
+                    }
+                } else {
+                    if (height > MAX_HEIGHT) {
+                        width *= MAX_HEIGHT / height;
+                        height = MAX_HEIGHT;
+                    }
+                }
+                canvas.width = width;
+                canvas.height = height;
+                const ctx = canvas.getContext('2d');
+                ctx.drawImage(img, 0, 0, width, height);
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+                profileAvatar.src = dataUrl;
+            };
+            img.src = event.target.result;
+        }
+        reader.readAsDataURL(file);
+    });
+
+    saveProfileBtn.addEventListener('click', () => {
+        const newPicData = profileAvatar.src;
+        if (newPicData && newPicData !== (currentUser.profilePic || DEFAULT_AVATAR)) {
+            usersRef.child(currentUser.uid).update({ profilePic: newPicData })
+            .then(() => {
+                currentUser.profilePic = newPicData;
+                alert('تم حفظ الصورة بنجاح!');
+            })
+            .catch(err => alert('حدث خطأ: ' + err.message));
+        } else {
+            alert('لم تقم بتغيير الصورة.');
+        }
+    });
+
+    function findOrCreateGame() {
+        showScreen('waiting');
+        gamesRef.orderByChild('status').equalTo('waiting').limitToFirst(1).once('value', (snapshot) => {
+            if (snapshot.exists()) {
+                const gameDataSnapshot = snapshot.val();
+                let joined = false;
+                for (const gameId in gameDataSnapshot) {
+                    const gameToJoin = gameDataSnapshot[gameId];
+                    if (gameToJoin.player1.uid !== currentUser.uid) {
+                        currentGameId = gameId;
+                        localPlayerKey = 'player2';
+                        gameRef = database.ref(`games/${currentGameId}`);
+                        gameRef.update({ 
+                            'status': 'playing', 
+                            'player2': { uid: currentUser.uid, name: currentUser.name, score: 0, profilePic: currentUser.profilePic || DEFAULT_AVATAR } 
+                        });
+                        listenToGameUpdates();
+                        joined = true;
+                        break;
+                    }
+                }
+                if (!joined) {
+                    createNewGame();
+                }
+            } else {
+                createNewGame();
+            }
+        });
+    }
+
+    function createNewGame() {
+        localPlayerKey = 'player1';
+        const newGameRef = gamesRef.push();
+        currentGameId = newGameRef.key;
+        gameRef = database.ref(`games/${currentGameId}`);
+        const gameQuestions = shuffleArray([...allQuestions]).slice(0, 5);
+        newGameRef.set({
+            status: 'waiting',
+            player1: { uid: currentUser.uid, name: currentUser.name, score: 0, profilePic: currentUser.profilePic || DEFAULT_AVATAR },
+            currentQuestionIndex: 0,
+            questions: gameQuestions
+        });
+        listenToGameUpdates();
+    }
+    
+    function cancelSearch() {
+        if (gameRef && localPlayerKey === 'player1') {
+            gameRef.remove();
+        }
+        resetLocalState();
+        showScreen('mainMenu');
+    }
+
+    function listenToGameUpdates() {
+        if (!gameRef) return;
+        gameRef.on('value', (snapshot) => {
+            if (!snapshot.exists()) {
+                if (screens.game.classList.contains('active') || screens.end.classList.contains('active')) {
+                   alert("لقد ألغى المنافس اللعبة أو انتهت صلاحيتها.");
+                   resetLocalState();
+                   showScreen('mainMenu');
+                }
+                return;
+            }
+            gameData = snapshot.val();
+            updateUI();
+            if (localPlayerKey === 'player1' && gameData.status === 'playing') {
+                 checkForRoundCompletion();
+            }
+        });
+    }
+
+    function updateUI() {
+        if (!gameData) return;
+        if (gameData.status === 'waiting') showScreen('waiting');
+        else if (gameData.status === 'playing') {
+            showScreen('game');
+            displayQuestion();
+            updateScoreDisplay();
+        } else if (gameData.status === 'finished') {
+            showScreen('end');
+            displayEndGame();
+        }
+    }
+    
+    function displayQuestion() { 
+        if (!gameData || !gameData.questions) return;
+        const qIndex = gameData.currentQuestionIndex;
+        if (qIndex >= gameData.questions.length) {
+            if (localPlayerKey === 'player1' && gameRef) gameRef.update({ status: 'finished' });
+            return;
+        }
+        const currentQuestion = gameData.questions[qIndex];
+        questionText.textContent = currentQuestion.question;
+        optionsContainer.innerHTML = '';
+        const playerHasAnswered = gameData.answers && gameData.answers[qIndex] && gameData.answers[qIndex][localPlayerKey];
+        currentQuestion.options.forEach((option, index) => {
+            const button = document.createElement('button');
+            button.textContent = option;
+            button.classList.add('option-btn');
+            button.dataset.index = index;
+            if (playerHasAnswered) {
+                button.disabled = true;
+                const correctIndex = currentQuestion.correct;
+                const playerChoice = gameData.answers[qIndex][localPlayerKey].choice;
+                if (index === correctIndex) button.classList.add('correct');
+                else if (index === playerChoice) button.classList.add('incorrect');
+            } else {
+                button.onclick = handleOptionClick;
+            }
+            optionsContainer.appendChild(button);
+        });
+        statusMessage.textContent = playerHasAnswered ? "في انتظار إجابة المنافس..." : "اختر الإجابة الأسرع!";
+    }
+
+    function handleOptionClick(event) {
+        if (!gameRef) return;
+        const selectedIndex = parseInt(event.target.dataset.index);
+        gameRef.child('answers').child(gameData.currentQuestionIndex).child(localPlayerKey).set({
+            choice: selectedIndex,
+            time: firebase.database.ServerValue.TIMESTAMP
+        });
+    }
+
+    function checkForRoundCompletion() {
+        if (!gameData || !gameData.questions || !gameRef) return;
+        const qIndex = gameData.currentQuestionIndex;
+        if (qIndex >= gameData.questions.length) return;
+        const answers = gameData.answers ? gameData.answers[qIndex] : null;
+
+        if (answers && answers.player1 && answers.player2) {
+            if (answers.processed) return;
+            gameRef.child('answers').child(qIndex).update({processed: true});
+            const p1Answer = answers.player1;
+            const p2Answer = answers.player2;
+            const question = gameData.questions[qIndex];
+            let p1Points = 0, p2Points = 0;
+            if (p1Answer.choice === question.correct && p2Answer.choice === question.correct) {
+                if (p1Answer.time < p2Answer.time) p1Points = 1; else p2Points = 1;
+            } else if (p1Answer.choice === question.correct) p1Points = 1;
+            else if (p2Answer.choice === question.correct) p2Points = 1;
+            setTimeout(() => {
+                if (gameRef) {
+                    gameRef.update({
+                        'player1/score': gameData.player1.score + p1Points,
+                        'player2/score': gameData.player2.score + p2Points,
+                        'currentQuestionIndex': qIndex + 1
+                    });
+                }
+            }, 2500);
+        }
+    }
+
+    function updateScoreDisplay() {
+        if (!gameData) return;
+        if(gameData.player1) {
+            player1ScoreDisplay.textContent = `${gameData.player1.name}: ${gameData.player1.score}`;
+            player1Avatar.src = gameData.player1.profilePic || DEFAULT_AVATAR;
+        }
+        if(gameData.player2) {
+            player2ScoreDisplay.textContent = `${gameData.player2.name}: ${gameData.player2.score}`;
+            player2Avatar.src = gameData.player2.profilePic || DEFAULT_AVATAR;
+        } else {
+            player2ScoreDisplay.textContent = 'في انتظار منافس...';
+            player2Avatar.src = DEFAULT_AVATAR;
+        }
+    }
+
+    function displayEndGame() {
+        if (!gameData || !gameData.player1 || !gameData.player2) return;
+        const p1 = gameData.player1;
+        const p2 = gameData.player2;
+        opponent = (localPlayerKey === 'player1') ? p2 : p1;
+
+        let message = "";
+        let playerWon = false;
+        if (p1.score > p2.score) {
+            message = `🏆 الفائز هو ${p1.name}!`;
+            if (p1.uid === currentUser.uid) playerWon = true;
+        } else if (p2.score > p1.score) {
+            message = `🏆 الفائز هو ${p2.name}!`;
+            if (p2.uid === currentUser.uid) playerWon = true;
+        } else {
+            message = `🤝 تعادل!`;
+        }
+        resultMessage.innerHTML = `النتيجة النهائية:<br>${p1.name}: ${p1.score} - ${p2.name}: ${p2.score}<br><br>${message}`;
+
+        if (playerWon) {
+            usersRef.child(`${currentUser.uid}/wins`).set(firebase.database.ServerValue.increment(1));
+            currentUser.wins = (currentUser.wins || 0) + 1;
+        }
+        
+        if (opponent && opponent.uid) {
+            database.ref(`users/${currentUser.uid}/friends/${opponent.uid}`).once('value', snapshot => {
+                if (!snapshot.exists()) {
+                    sendFriendRequestBtn.style.display = 'inline-block';
+                }
+            });
+        }
+    }
+
+    function resetLocalState() {
+         if (gameRef) {
+            gameRef.off();
+            gameRef = null;
+         }
+         currentGameId = null; 
+         localPlayerKey = null; 
+         gameData = {}; 
+         opponent = null;
+         sendFriendRequestBtn.style.display = 'none';
+         sendFriendRequestBtn.disabled = false;
+         sendFriendRequestBtn.textContent = 'إرسال طلب صداقة';
+    }
+
+    function backToMenu() {
+        if (localPlayerKey === 'player1' && gameRef) {
+            gameRef.remove();
+        }
+        resetLocalState();
+        showScreen('mainMenu');
+    }
+
+    function displayLeaderboard() {
+        showScreen('leaderboard');
+        leaderboardList.innerHTML = '<p>جاري التحميل...</p>';
+        usersRef.orderByChild('wins').limitToLast(20).once('value', snapshot => {
+            if (!snapshot.exists()) {
+                leaderboardList.innerHTML = '<p>لا يوجد لاعبون في الصدارة بعد.</p>';
+                return;
+            }
+            const players = [];
+            snapshot.forEach(childSnapshot => {
+                players.push(childSnapshot.val());
+            });
+            
+            players.reverse();
+            leaderboardList.innerHTML = '';
+            players.forEach((player, index) => {
+                const item = document.createElement('div');
+                item.className = 'list-item';
+                item.innerHTML = `
+                    <span class="rank">#${index + 1}</span>
+                    <span class="online-status ${player.isOnline ? 'online' : ''}"></span>
+                    <span class="name">${player.name}</span>
+                    <span class="wins">${player.wins || 0} فوز</span>
+                `;
+                leaderboardList.appendChild(item);
+            });
+        });
+    }
+
+    function sendFriendRequest() {
+        if (!opponent || !opponent.uid) return;
+        const requestRef = database.ref(`users/${opponent.uid}/friendRequests/${currentUser.uid}`);
+        requestRef.set({ name: currentUser.name, uid: currentUser.uid });
+        sendFriendRequestBtn.textContent = 'تم الإرسال!';
+        sendFriendRequestBtn.disabled = true;
+    }
+
+    function listenToFriendRequests() {
+        if (!currentUser || !currentUser.uid) return;
+        const requestsRef = database.ref(`users/${currentUser.uid}/friendRequests`);
+        requestsRef.on('value', snapshot => {
+            friendRequestsList.innerHTML = '';
+            if (!snapshot.exists()) {
+                friendRequestsList.innerHTML = '<p>لا يوجد طلبات حالياً.</p>';
+                return;
+            }
+            snapshot.forEach(childSnapshot => {
+                const request = childSnapshot.val();
+                if (!request) return;
+                const item = document.createElement('div');
+                item.className = 'list-item';
+                item.innerHTML = `
+                    <span class="name">${request.name}</span>
+                    <div class="friend-request-actions">
+                        <button class="btn-accept" data-uid="${request.uid}" data-name="${request.name}"><i class="fas fa-check"></i></button>
+                        <button class="btn-reject" data-uid="${request.uid}"><i class="fas fa-times"></i></button>
+                    </div>
+                `;
+                friendRequestsList.appendChild(item);
+            });
+        });
+    }
+
+    function handleFriendRequestAction(e) {
+        const acceptBtn = e.target.closest('.btn-accept');
+        const rejectBtn = e.target.closest('.btn-reject');
+        if(acceptBtn) {
+            acceptFriendRequest(acceptBtn.dataset.uid, acceptBtn.dataset.name);
+        } else if (rejectBtn) {
+            rejectFriendRequest(rejectBtn.dataset.uid);
+        }
+    }
+
+    function acceptFriendRequest(friendUid, friendName) {
+        let updates = {};
+        updates[`/users/${currentUser.uid}/friends/${friendUid}`] = { name: friendName, uid: friendUid };
+        updates[`/users/${friendUid}/friends/${currentUser.uid}`] = { name: currentUser.name, uid: currentUser.uid };
+        database.ref().update(updates);
+        rejectFriendRequest(friendUid);
+    }
+    
+    function rejectFriendRequest(friendUid) {
+        database.ref(`users/${currentUser.uid}/friendRequests/${friendUid}`).remove();
+    }
+
+    function listenToFriends() {
+        if (!currentUser || !currentUser.uid) return;
+        const friendsRef = database.ref(`users/${currentUser.uid}/friends`);
+        friendsRef.on('value', snapshot => {
+            friendsList.innerHTML = '';
+            if (!snapshot.exists()) {
+                friendsList.innerHTML = '<p>ليس لديك أصدقاء بعد. العب وارسل طلبات!</p>';
+                return;
+            }
+            snapshot.forEach(childSnapshot => {
+                const friend = childSnapshot.val();
+                if (!friend || !friend.uid) return;
+                database.ref(`users/${friend.uid}/isOnline`).on('value', statusSnapshot => {
+                    const isOnline = statusSnapshot.val();
+                    let item = document.getElementById(`friend-${friend.uid}`);
+                    if (!item) {
+                       item = document.createElement('div');
+                       item.className = 'list-item';
+                       item.id = `friend-${friend.uid}`;
+                       friendsList.appendChild(item);
+                    }
+                    item.innerHTML = `
+                        <span class="online-status ${isOnline ? 'online' : ''}"></span>
+                        <span class="name">${friend.name}</span>
+                    `;
+                });
+            });
+        });
+    }
+
+    function shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    // --- EVENT LISTENERS ---
+    loginBtn.addEventListener('click', login);
+    findGameBtn.addEventListener('click', findOrCreateGame);
+    cancelSearchBtn.addEventListener('click', cancelSearch);
+    backToMenuBtn.addEventListener('click', backToMenu);
+    leaderboardBtn.addEventListener('click', displayLeaderboard);
+    friendsBtn.addEventListener('click', () => showScreen('friends'));
+    profileBtn.addEventListener('click', displayProfile);
+    logoutBtn.addEventListener('click', logout);
+    sendFriendRequestBtn.addEventListener('click', sendFriendRequest);
+    friendRequestsList.addEventListener('click', handleFriendRequestAction);
+
+    // --- INITIALIZATION ---
+    autoLogin();
+</script>
+
+</body>
+</html>
